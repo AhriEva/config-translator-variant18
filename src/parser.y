@@ -43,8 +43,18 @@ entries:
 
 number:
     INTEGER { $$ = evaluation.number($1, '+', POSITION(@1)); }
-  | '+' INTEGER { $$ = evaluation.number($2, '+', POSITION(@1)); }
-  | '-' INTEGER { $$ = evaluation.number($2, '-', POSITION(@1)); }
+  | sign INTEGER
+    {
+        if (@1.last_line != @2.first_line || @1.last_column != @2.first_column) {
+            fail(POSITION(@1), "между знаком числа и цифрами не должно быть пробела");
+        }
+        $$ = evaluation.number($2, static_cast<char>($1), POSITION(@1));
+    }
+;
+
+sign:
+    '+' { $$ = '+'; }
+  | '-' { $$ = '-'; }
 ;
 
 expression:
