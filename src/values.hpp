@@ -20,6 +20,7 @@ struct Position {
 
 [[noreturn]] void fail(Position pos, const std::string& description);
 std::string xmlDocument(const Value& root);
+void validateString(const std::string& value, Position pos);
 
 class Evaluation {
 public:

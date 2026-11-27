@@ -34,7 +34,7 @@ static void locate(const char* text, int length) {
 "--[["                 { commentStart = HERE; BEGIN(COMMENT); }
 <COMMENT>"]]"          { BEGIN(INITIAL); }
 <COMMENT>[^\]\n]+      { }
-<COMMENT>\]|<COMMENT>\n { }
+<COMMENT>[\]\n] { }
 <COMMENT><<EOF>>       { fail(commentStart, "незакрытый комментарий"); }
 [ \t\r\n]+             { }
 "var"                  { return VAR; }
@@ -44,10 +44,18 @@ static void locate(const char* text, int length) {
 "^{"                   { return EVAL; }
 [_A-Z][_a-zA-Z0-9]*     { yylval = evaluation.text(yytext); return NAME; }
 [0-9]+                 { yylval = evaluation.text(yytext); return INTEGER; }
-\"[^\"\r\n]*\"           { yylval = evaluation.text(std::string(yytext + 1, yyleng - 2)); return STRING; }
+\"[^\"\r\n]*\"           {     std::string value(yytext + 1, yyleng - 2);
+    validateString(value, HERE);
+    yylval = evaluation.text(std::move(value));
+    return STRING;
+ }
 \"                     { fail(HERE, "незакрытая строка"); }
 [(),=;{}+\-]           { return yytext[0]; }
 [a-z][_a-zA-Z0-9]*      { fail(HERE, "недопустимое имя: " + std::string(yytext)); }
 .                      { fail(HERE, "недопустимый символ"); }
 <<EOF>>                { locate("", 0); return 0; }
 %%
+
+YY_BUFFER_STATE scanSource(const std::string& source) {
+    return yy_scan_bytes(source.data(), static_cast<int>(source.size()));
+}
