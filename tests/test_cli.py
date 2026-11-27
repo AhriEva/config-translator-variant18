@@ -36,7 +36,7 @@ class TranslatorTest(unittest.TestCase):
         return ElementTree.fromstring(result.stdout), result.stderr
 
     def assert_error(self, source, message):
-        """Check that a source error reports a position and leaves stdout empty."""
+        """Check the error position and empty stdout."""
         result = translate(source)
         self.assertEqual(result.returncode, 1)
         self.assertEqual(result.stdout, "")
@@ -62,20 +62,24 @@ class TranslatorTest(unittest.TestCase):
         )
         fields = root.find("dict")
         self.assertEqual(fields.findtext("entry[@name='_Count1']/number"), "0")
-        self.assertEqual(fields.findtext("entry[@name='Negative']/number"), "-7")
+        self.assertEqual(
+            fields.findtext("entry[@name='Negative']/number"), "-7"
+        )
         nested = fields.find("entry[@name='Nested']/dict")
         self.assertEqual(nested.findtext("entry/string"), "Привет <&> --[[")
         self.assertIsNotNone(nested.find("entry[@name='Empty']/dict"))
         self.assertEqual(diagnostic, "")
 
     def test_constants_and_expression_order(self):
-        """Check declaration order, left associativity and grouped expressions."""
+        """Check declaration order, associativity and parentheses."""
         root, diagnostic = self.assert_translation(
             'var NUM = 9; var Alias = ^{NUM - 3 - 2}; '
             'var Name = "Текст"; var Data = dict(Key = ^{Name}); '
             'dict(Result = ^{mod(Alias + (3 - -1), 5)}, Value = ^{Data})'
         )
-        self.assertEqual(root.findtext("dict/entry[@name='Result']/number"), "3")
+        self.assertEqual(
+            root.findtext("dict/entry[@name='Result']/number"), "3"
+        )
         self.assertEqual(root.findtext("dict/entry/dict/entry/string"), "Текст")
         self.assertEqual(diagnostic, "")
 
